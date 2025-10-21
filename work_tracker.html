@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Трекер выполнения задач</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #f5f7fa;
+      margin: 0;
+      padding: 20px;
+    }
+    h1 {
+      text-align: center;
+      color: #333;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 20px;
+      background: white;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+    th, td {
+      border: 1px solid #ccc;
+      text-align: center;
+      padding: 5px;
+      font-size: 14px;
+    }
+    th {
+      background: #e3eaf2;
+    }
+    button {
+      margin: 10px 5px;
+      padding: 8px 12px;
+      background-color: #4CAF50;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    button:hover {
+      background-color: #45a049;
+    }
+    .control-panel {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    input {
+      padding: 6px;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <h1 id="monthTitle"></h1>
+  <div class="control-panel">
+    <input type="text" id="newUser" placeholder="Имя пользователя">
+    <button onclick="addUser()">Добавить пользователя</button>
+    <input type="text" id="newTask" placeholder="Название графы">
+    <button onclick="addTask()">Добавить графу</button>
+    <button style="background:#e53935" onclick="clearAll()">Очистить всё</button>
+  </div>
+  <table id="trackerTable"></table>
+
+  <script>
+    const table = document.getElementById('trackerTable');
+    const monthTitle = document.getElementById('monthTitle');
+
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = now.getMonth();
+    const monthNames = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+    monthTitle.textContent = `${monthNames[month]} ${year}`;
+
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+    let data = JSON.parse(localStorage.getItem('trackerData')) || {
+      users: ['Пользователь 1', 'Пользователь 2'],
+      tasks: ['Постинг в профиле'],
+      marks: {}
+    };
+
+    function saveData() {
+      localStorage.setItem('trackerData', JSON.stringify(data));
+    }
+
+    function toggleMark(user, task, day) {
+      const key = `${user}_${task}_${day}`;
+      data.marks[key] = data.marks[key] === '+' ? '' : '+';
+      saveData();
+      renderTable();
+    }
+
+    function addUser() {
+      const name = document.getElementById('newUser').value.trim();
+      if (name) {
+        data.users.push(name);
+        saveData();
+        document.getElementById('newUser').value = '';
+        renderTable();
+      }
+    }
+
+    function addTask() {
+      const name = document.getElementById('newTask').value.trim();
+      if (name) {
+        data.tasks.push(name);
+        saveData();
+        document.getElementById('newTask').value = '';
+        renderTable();
+      }
+    }
+
+    function deleteUser(index) {
+      data.users.splice(index, 1);
+      saveData();
+      renderTable();
+    }
+
+    function deleteTask(index) {
+      data.tasks.splice(index, 1);
+      saveData();
+      renderTable();
+    }
+
+    function clearAll() {
+      if (confirm('Очистить все данные?')) {
+        localStorage.removeItem('trackerData');
+        location.reload();
+      }
+    }
+
+    function renderTable() {
+      table.innerHTML = '';
+
+      let header = '<tr><th>Имя</th><th>Графа</th>';
+      for (let d = 1; d <= daysInMonth; d++) {
+        header += `<th>${String(d).padStart(2,'0')}</th>`;
+      }
+      header += '</tr>';
+      table.innerHTML += header;
+
+      data.users.forEach((user, uIndex) => {
+        data.tasks.forEach((task, tIndex) => {
+          let row = `<tr>`;
+          if (tIndex === 0) {
+            row += `<td rowspan="${data.tasks.length}">${user}<br><button style='font-size:10px;background:#e53935' onclick='deleteUser(${uIndex})'>Удалить</button></td>`;
+          }
+          row += `<td>${task} <button style='font-size:10px' onclick='deleteTask(${tIndex})'>×</button></td>`;
+
+          for (let d = 1; d <= daysInMonth; d++) {
+            const key = `${user}_${task}_${d}`;
+            const mark = data.marks[key] || '';
+            row += `<td onclick="toggleMark('${user}','${task}',${d})" style='cursor:pointer;'>${mark}</td>`;
+          }
+
+          row += `</tr>`;
+          table.innerHTML += row;
+        });
+      });
+    }
+
+    renderTable();
+  </script>
+</body>
+</html>
